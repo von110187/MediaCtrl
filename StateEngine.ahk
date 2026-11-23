@@ -215,6 +215,8 @@ _VideoRun(cmd) {
 
 ; The machine settled somewhere new: clock and Lossless Scaling follow it.
 ; adopted: the first report after an AHK reload put it there.
+; Monitor off (F7): fullscreen doesn't turn Lossless on — only leaving it
+; turns it off (F1/F2/F3 by hand still work).
 _NotifyFullscreen(adopted := false) {
     global State
     fs := State.machine.state
@@ -222,7 +224,7 @@ _NotifyFullscreen(adopted := false) {
         return
     State.lastFsState := fs
     VideoEnv.clock()
-    if fs == "fullscreen" || fs == "normal" {
+    if (fs == "fullscreen" && State.monitorVideo) || fs == "normal" {
         _LosslessDetect()
         _LosslessApply(LosslessPolicy.OnFullscreenChange(State.lossless, fs, _PageId(), _ChromeFocused(), adopted))
     }

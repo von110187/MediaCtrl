@@ -322,6 +322,29 @@ Test_glue_lossless_disabled_never_sends_its_key() {
     SETTINGS.lossless.enabled := true
 }
 
+; F7 off: no automatic Lossless on fullscreen — only the user's own F1
+Test_glue_monitor_off_no_lossless_on_fullscreen() {
+    env := GlueSetup()
+    VideoSetMonitor(false)
+    Report({isFullscreen: 1})  ; the user's own fullscreen
+    Assert(State.machine.state == "fullscreen")
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0 && !env.ls, "no auto Lossless")
+    env.Advance(2000)
+    Report({isFullscreen: 0})
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0, "nothing to turn off")
+}
+
+; F7 off mid-fullscreen: exits, and Lossless goes off with it
+Test_glue_monitor_off_mid_fullscreen_turns_lossless_off() {
+    env := GlueSetup()
+    EnterFullscreen(env)
+    env.Advance(2000)
+    VideoSetMonitor(false)
+    Report({isFullscreen: 0})
+    Assert(State.machine.state == "normal")
+    Assert(!env.ls, "Lossless off")
+}
+
 TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_another_app
     , Test_glue_fullscreen_turns_lossless_on_and_keys_on, Test_glue_esc_exits_lossless_off_and_stays_out
     , Test_glue_pause_then_play_reenters_after_manual_exit, Test_glue_site_button_exit_counts_as_manual
@@ -331,4 +354,5 @@ TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_a
     , Test_glue_lossless_waits_for_chrome, Test_glue_typing_and_disconnect_turn_keys_off
     , Test_glue_seek_and_speed_keys, Test_glue_manual_lossless_press
     , Test_glue_level_keys_move_the_target, Test_glue_level_keys_stop_at_the_limits
-    , Test_glue_config_on_connect_uses_current_level, Test_glue_lossless_disabled_never_sends_its_key)
+    , Test_glue_config_on_connect_uses_current_level, Test_glue_lossless_disabled_never_sends_its_key
+    , Test_glue_monitor_off_no_lossless_on_fullscreen, Test_glue_monitor_off_mid_fullscreen_turns_lossless_off)

@@ -9,7 +9,8 @@ F6:: {
 }
 
 ; ── F7: Toggle video monitoring ──────────────────────────────────────────────
-; Off exits fullscreen (if in it) and turns the video keys off.
+; Off exits fullscreen (if in it), turns the video keys off, and stops
+; fullscreen from sending the Lossless Scaling key (F1) automatically.
 F7:: {
     global State
     VideoSetMonitor(!State.monitorVideo)
