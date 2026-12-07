@@ -41,6 +41,7 @@ global CONFIG := {
     HOLD_SPEED:         2.0,    ; d / Right held: play at this rate until released
     HOLD_TAP_MS:        300,    ; released sooner than this: a tap, sent as one Right
     CLICK_EXIT_WAIT_MS: 500,    ; b / video click: exit after the site's pause, at most this long
+    LOSSLESS_ON_DELAY_MS: 50,   ; fullscreen must last this long before Lossless is turned on
 
     ; ── Page leveler (AGC) ───────────────────────────────────────────────────
     ; Runs in the page (Extension/content.js): each video's first 3 s of

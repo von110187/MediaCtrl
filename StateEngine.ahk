@@ -217,17 +217,34 @@ _VideoRun(cmd) {
 ; adopted: the first report after an AHK reload put it there.
 ; Monitor off (F7): fullscreen doesn't turn Lossless on — only leaving it
 ; turns it off (F1/F2/F3 by hand still work).
+; Lossless goes on only once the fullscreen has lasted LOSSLESS_ON_DELAY_MS:
+; started the moment Chrome entered, it sometimes knocked Bilibili straight
+; back out (and the "off" key, sent while it was still starting, was lost).
 _NotifyFullscreen(adopted := false) {
-    global State
+    global State, CONFIG
     fs := State.machine.state
     if fs == State.lastFsState
         return
     State.lastFsState := fs
     VideoEnv.clock()
-    if (fs == "fullscreen" && State.monitorVideo) || fs == "normal" {
-        _LosslessDetect()
-        _LosslessApply(LosslessPolicy.OnFullscreenChange(State.lossless, fs, _PageId(), _ChromeFocused(), adopted))
-    }
+    VideoEnv.cancel(_LosslessOnFullscreen)
+    if fs == "fullscreen" && State.monitorVideo && !adopted
+        VideoEnv.later(_LosslessOnFullscreen, CONFIG.LOSSLESS_ON_DELAY_MS)
+    else if (fs == "fullscreen" && State.monitorVideo) || fs == "normal"
+        _LosslessFollowFullscreen(adopted)
+}
+
+; the fullscreen lasted: now Lossless follows it
+_LosslessOnFullscreen() {
+    global State
+    if State.machine.state == "fullscreen" && State.monitorVideo
+        _LosslessFollowFullscreen(false)
+}
+
+_LosslessFollowFullscreen(adopted) {
+    global State
+    _LosslessDetect()
+    _LosslessApply(LosslessPolicy.OnFullscreenChange(State.lossless, State.machine.state, _PageId(), _ChromeFocused(), adopted))
 }
 
 ; Feed the observed scaling state in (Lib/LosslessDetect.ahk) — but not right

@@ -223,3 +223,15 @@ press plus the 1 s retry press toggled it straight back out. Fix: Douyin's
 `fsTarget: "#slidelist"` — the extension fullscreens that element directly
 (F19 nudge as usual; asking twice can't toggle). Checked: enters within
 40–190 ms every time, stays with Lossless on, Douyin looks and scrolls normally.
+
+## 16. Bilibili: Esc out, Esc back in, exited at once with Lossless left on — 2026-12-07: FIXED
+
+Re-entering with Esc sometimes dropped straight back out of fullscreen, and
+Lossless Scaling stayed on. With temporary logging on both sides the bug no
+longer appeared (8 rounds clean: Bilibili's own button, no exit call from the
+page, no focus loss), so a timing race: Lossless starting the instant Chrome
+entered fullscreen knocked it back out, and the "off" key sent while Lossless
+was still starting was lost. Fix: Lossless is turned on only once the
+fullscreen has lasted `LOSSLESS_ON_DELAY_MS` (50 ms); a fullscreen that ends
+sooner sends no key at all. Checked by the user: Esc out / in now stays in,
+no visible lag.

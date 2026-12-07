@@ -86,12 +86,15 @@ Report(changes := {}) {
     OnBridgeMessage(msg)
 }
 
-; play → arm → F19 → the page reports fullscreen
-EnterFullscreen(env) {
+; play → arm → F19 → the page reports fullscreen; settle: wait out the
+; Lossless delay too
+EnterFullscreen(env, settle := true) {
     Report()
     OnBridgeMessage({type: "armed", pageId: "p1"})
     env.Advance(1)
     Report({isFullscreen: 1})
+    if settle
+        env.Advance(CONFIG.LOSSLESS_ON_DELAY_MS)
 }
 
 Test_glue_playing_ready_arms_and_presses_f19() {
@@ -121,6 +124,35 @@ Test_glue_fullscreen_turns_lossless_on_and_keys_on() {
     Assert(State.machine.state == "fullscreen")
     Assert(env.Pressed(SETTINGS.lossless.hotkey) == 1 && env.ls, "Lossless on")
     Assert(env.hotkeysOn, "video keys on")
+}
+
+; Lossless only once the fullscreen has lasted a moment
+Test_glue_lossless_on_waits_for_fullscreen_to_last() {
+    env := GlueSetup()
+    EnterFullscreen(env, false)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0, "not at once")
+    env.Advance(CONFIG.LOSSLESS_ON_DELAY_MS)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 1 && env.ls, "on after the delay")
+}
+
+; Bilibili: fullscreen dropped right after entering — Lossless never started,
+; so nothing is left on
+Test_glue_fullscreen_dropping_at_once_never_starts_lossless() {
+    env := GlueSetup()
+    EnterFullscreen(env, false)
+    Report({isFullscreen: 0})
+    env.Advance(2000)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0 && !env.ls)
+}
+
+; Esc straight back out before the delay: no key at all
+Test_glue_quick_esc_out_sends_no_lossless_key() {
+    env := GlueSetup()
+    EnterFullscreen(env, false)
+    _HK_Esc()
+    Report({isFullscreen: 0})
+    env.Advance(2000)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0 && !env.ls)
 }
 
 Test_glue_esc_exits_lossless_off_and_stays_out() {
@@ -346,7 +378,9 @@ Test_glue_monitor_off_mid_fullscreen_turns_lossless_off() {
 }
 
 TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_another_app
-    , Test_glue_fullscreen_turns_lossless_on_and_keys_on, Test_glue_esc_exits_lossless_off_and_stays_out
+    , Test_glue_fullscreen_turns_lossless_on_and_keys_on, Test_glue_lossless_on_waits_for_fullscreen_to_last
+    , Test_glue_fullscreen_dropping_at_once_never_starts_lossless, Test_glue_quick_esc_out_sends_no_lossless_key
+    , Test_glue_esc_exits_lossless_off_and_stays_out
     , Test_glue_pause_then_play_reenters_after_manual_exit, Test_glue_site_button_exit_counts_as_manual
     , Test_glue_reload_or_close_tab_is_not_manual, Test_glue_b_while_playing_exits_once_paused
     , Test_glue_b_exits_anyway_if_the_site_never_pauses, Test_glue_video_click_exits_after_pause
