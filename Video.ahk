@@ -128,9 +128,10 @@ _HK_LevelUp(*) => VideoLevelStep(1)
 
 ; F1/F2/F3 toggle Lossless Scaling by hand; the policy flips its tracked state
 ; so the next automatic change still goes the right way (Lib/LosslessPolicy.ahk).
+; Without Lossless Scaling running the key is swallowed, not Chrome's Help.
 _HK_Lossless(*) {
     global State
-    if !SETTINGS.lossless.enabled || !_ChromeFocused()
+    if !SETTINGS.lossless.enabled || !_ChromeFocused() || !VideoEnv.losslessRunning()
         return
     LosslessPolicy.OnManualPress(State.lossless)
     State.losslessSentAt := VideoEnv.now()

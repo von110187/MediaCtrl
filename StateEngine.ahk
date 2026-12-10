@@ -75,6 +75,7 @@ global VideoEnv := {
     later:          (env, fn, ms) => SetTimer(fn, -ms),
     cancel:         (env, fn) => SetTimer(fn, 0),
     losslessActive: (*) => _LosslessActive(_ChromeMonitor()),
+    losslessRunning: (*) => ProcessExist("LosslessScaling.exe") != 0,
     clock:          (*) => UpdateClockVisibility(),
     setHotkeys:     (env, on) => _ApplyVideoHotkeys(on),
     notify:         (env, text) => (ToolTip(text, , , 2), SetTimer(() => ToolTip(, , , 2), -1200)),
@@ -276,10 +277,16 @@ _LosslessDetect() {
         LosslessPolicy.SetDetected(State.lossless, VideoEnv.losslessActive())
 }
 
+; Lossless Scaling not running (e.g. not started yet after boot): its key
+; would land in Chrome as F1 = Help. Send nothing; scaling is plainly off.
 _LosslessApply(action) {
     global State, CONFIG
     if action != "toggle" || !SETTINGS.lossless.enabled
         return
+    if !VideoEnv.losslessRunning() {
+        LosslessPolicy.SetDetected(State.lossless, false)
+        return
+    }
     State.losslessSentAt := VideoEnv.now()
     _SendToChrome(SETTINGS.lossless.hotkey)
 }

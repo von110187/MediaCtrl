@@ -17,7 +17,7 @@ class FakeEnv {
     __New() {
         this.t := 100000, this.fg := "chrome.exe", this.hwnd := 1
         this.keys := [], this.msgs := [], this.timers := Map()
-        this.hotkeysOn := false, this.ls := false, this.isConnected := true
+        this.hotkeysOn := false, this.ls := false, this.isConnected := true, this.lsRunning := true
         this.notice := "", this.savedLevel := ""
     }
     now() => this.t
@@ -33,6 +33,7 @@ class FakeEnv {
     later(fn, ms) => this.timers[fn] := this.t + ms
     cancel(fn) => this.timers.Has(fn) ? this.timers.Delete(fn) : ""
     losslessActive() => this.ls
+    losslessRunning() => this.lsRunning
     clock() => ""
     setHotkeys(on) => this.hotkeysOn := on
     notify(text) => this.notice := text
@@ -133,6 +134,22 @@ Test_glue_lossless_on_waits_for_fullscreen_to_last() {
     Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0, "not at once")
     env.Advance(CONFIG.LOSSLESS_ON_DELAY_MS)
     Assert(env.Pressed(SETTINGS.lossless.hotkey) == 1 && env.ls, "on after the delay")
+}
+
+; Lossless Scaling not started yet (just after boot): no F1 into Chrome —
+; neither on fullscreen nor by hand; once it runs, fullscreen turns it on
+Test_glue_no_lossless_key_while_lossless_not_running() {
+    env := GlueSetup()
+    env.lsRunning := false
+    EnterFullscreen(env)
+    _HK_Lossless()
+    _HK_Esc()
+    Report({isFullscreen: 0})
+    env.Advance(2000)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0, "no key sent")
+    env.lsRunning := true
+    EnterFullscreen(env)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 1 && env.ls, "on once it runs")
 }
 
 ; Bilibili: fullscreen dropped right after entering — Lossless never started,
@@ -445,6 +462,7 @@ Test_glue_monitor_off_comments_closing_no_lossless() {
 
 TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_another_app
     , Test_glue_fullscreen_turns_lossless_on_and_keys_on, Test_glue_lossless_on_waits_for_fullscreen_to_last
+    , Test_glue_no_lossless_key_while_lossless_not_running
     , Test_glue_fullscreen_dropping_at_once_never_starts_lossless, Test_glue_quick_esc_out_sends_no_lossless_key
     , Test_glue_esc_exits_lossless_off_and_stays_out
     , Test_glue_pause_then_play_reenters_after_manual_exit, Test_glue_site_button_exit_counts_as_manual
