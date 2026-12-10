@@ -69,7 +69,7 @@ GlueSetup() {
     VideoEnv := FakeEnv()
     State.page := "", State.rules := Decide.New(), State.machine := FsMachine.New()
     State.lossless := LosslessPolicy.New(), State.losslessSentAt := 0
-    State.lastFsState := "normal", State.pendingExit := false, State.lastGaveUp := ""
+    State.lastFsState := "normal", State.lastLosslessFs := "normal", State.fsSince := 0, State.pendingExit := false, State.lastGaveUp := ""
     State.foregroundHwnd := 1, State.chromeHwnd := 1, State.videoHotkeys := false
     State.monitorVideo := true, State.currentProgram := "chrome.exe"
     State.levelDb := -20
@@ -377,6 +377,72 @@ Test_glue_monitor_off_mid_fullscreen_turns_lossless_off() {
     Assert(!env.ls, "Lossless off")
 }
 
+; Douyin comments opened in fullscreen: Lossless off; closed again: back on
+; at once — the fullscreen has long lasted the entering delay
+Test_glue_comments_open_turns_lossless_off_and_back_on() {
+    env := GlueSetup()
+    EnterFullscreen(env)
+    env.Advance(2000)
+    Report({isFullscreen: 1, commentsOpen: 1})
+    Assert(State.machine.state == "fullscreen", "still fullscreen")
+    Assert(!env.ls, "Lossless off while comments open")
+    env.Advance(2000)
+    Report({isFullscreen: 1})  ; comments closed
+    Assert(env.ls, "back on at once")
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 3)
+}
+
+; comments already open when fullscreen starts: Lossless never starts, and
+; leaving fullscreen has nothing to turn off
+Test_glue_comments_open_on_entering_keeps_lossless_off() {
+    env := GlueSetup()
+    Report({commentsOpen: 1})
+    OnBridgeMessage({type: "armed", pageId: "p1"})
+    env.Advance(1)
+    Report({isFullscreen: 1, commentsOpen: 1})
+    env.Advance(2000)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0 && !env.ls, "never on")
+    Report({isFullscreen: 0, commentsOpen: 1})
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0, "nothing to turn off")
+}
+
+; comments open when fullscreen starts, closed once it has lasted: on at once
+Test_glue_comments_closed_after_entering_turns_lossless_on_at_once() {
+    env := GlueSetup()
+    Report({commentsOpen: 1})
+    OnBridgeMessage({type: "armed", pageId: "p1"})
+    env.Advance(1)
+    Report({isFullscreen: 1, commentsOpen: 1})
+    env.Advance(2000)
+    Report({isFullscreen: 1})
+    Assert(env.ls, "on at once")
+}
+
+; comments closed before the fullscreen has lasted the delay: on only once it has
+Test_glue_comments_closed_right_after_entering_still_waits() {
+    env := GlueSetup()
+    Report({commentsOpen: 1})
+    OnBridgeMessage({type: "armed", pageId: "p1"})
+    env.Advance(1)
+    Report({isFullscreen: 1, commentsOpen: 1})
+    env.Advance(20)
+    Report({isFullscreen: 1})
+    Assert(!env.ls, "not yet")
+    env.Advance(CONFIG.LOSSLESS_ON_DELAY_MS - 20)
+    Assert(env.ls, "on once the fullscreen lasted")
+}
+
+; F7 off: closing the comments doesn't turn Lossless on either
+Test_glue_monitor_off_comments_closing_no_lossless() {
+    env := GlueSetup()
+    VideoSetMonitor(false)
+    Report({isFullscreen: 1, commentsOpen: 1})
+    env.Advance(2000)
+    Report({isFullscreen: 1})
+    env.Advance(2000)
+    Assert(env.Pressed(SETTINGS.lossless.hotkey) == 0 && !env.ls, "no auto Lossless")
+}
+
 TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_another_app
     , Test_glue_fullscreen_turns_lossless_on_and_keys_on, Test_glue_lossless_on_waits_for_fullscreen_to_last
     , Test_glue_fullscreen_dropping_at_once_never_starts_lossless, Test_glue_quick_esc_out_sends_no_lossless_key
@@ -389,4 +455,7 @@ TESTS.Push(Test_glue_playing_ready_arms_and_presses_f19, Test_glue_no_f19_into_a
     , Test_glue_seek_and_speed_keys, Test_glue_manual_lossless_press
     , Test_glue_level_keys_move_the_target, Test_glue_level_keys_stop_at_the_limits
     , Test_glue_config_on_connect_uses_current_level, Test_glue_lossless_disabled_never_sends_its_key
-    , Test_glue_monitor_off_no_lossless_on_fullscreen, Test_glue_monitor_off_mid_fullscreen_turns_lossless_off)
+    , Test_glue_monitor_off_no_lossless_on_fullscreen, Test_glue_monitor_off_mid_fullscreen_turns_lossless_off
+    , Test_glue_comments_open_turns_lossless_off_and_back_on, Test_glue_comments_open_on_entering_keeps_lossless_off
+    , Test_glue_comments_closed_after_entering_turns_lossless_on_at_once
+    , Test_glue_comments_closed_right_after_entering_still_waits, Test_glue_monitor_off_comments_closing_no_lossless)

@@ -29,10 +29,13 @@ global CONFIG := {
     ; fsButton. Douyin: #slidelist is its own feed fullscreen (what its h key
     ; does), which survives Lossless Scaling starting — the player button's
     ; fullscreen drops out — and, unlike h, asking twice can't toggle it off.
+    ; commentPanel — the site's comment panel: while it's open, fullscreen
+    ; counts as left for Lossless Scaling (off, back on when it closes).
+    ; Douyin keeps it mounted at 0 width when closed.
     SITES: {
         youtube:  { match: "youtube.com",  fsButton: ".ytp-fullscreen-button", playerSelector: "#movie_player",         fsKey: "f" },
         bilibili: { match: "bilibili.com", fsButton: ".bpx-player-ctrl-full",  playerSelector: ".bpx-player-container", fsKey: "f" },
-        douyin:   { match: "douyin.com",   fsButton: ".xgplayer-fullscreen",   playerSelector: "",                      fsKey: "h", fsTarget: "#slidelist" },
+        douyin:   { match: "douyin.com",   fsButton: ".xgplayer-fullscreen",   playerSelector: "",                      fsKey: "h", fsTarget: "#slidelist", commentPanel: "#merge-all-comment-container" },
     },
 
     TICK_MS:            250,    ; video evaluation timer

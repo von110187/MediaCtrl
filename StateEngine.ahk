@@ -213,38 +213,59 @@ _VideoRun(cmd) {
     _NotifyFullscreen()
 }
 
-; The machine settled somewhere new: clock and Lossless Scaling follow it.
+; The machine settled somewhere new: the clock follows it, and so does
+; Lossless Scaling — except that the page's comment panel open (Douyin)
+; counts as out of fullscreen for Lossless, so the panel isn't scaled.
 ; adopted: the first report after an AHK reload put it there.
 ; Monitor off (F7): fullscreen doesn't turn Lossless on — only leaving it
 ; turns it off (F1/F2/F3 by hand still work).
 ; Lossless goes on only once the fullscreen has lasted LOSSLESS_ON_DELAY_MS:
 ; started the moment Chrome entered, it sometimes knocked Bilibili straight
 ; back out (and the "off" key, sent while it was still starting, was lost).
+; Comments closing in a fullscreen that has already lasted that long turn it
+; back on at once.
 _NotifyFullscreen(adopted := false) {
     global State, CONFIG
     fs := State.machine.state
-    if fs == State.lastFsState
+    if fs != State.lastFsState {
+        State.lastFsState := fs
+        State.fsSince := VideoEnv.now()
+        VideoEnv.clock()
+    }
+    lfs := _LosslessFsState()
+    if lfs == State.lastLosslessFs
         return
-    State.lastFsState := fs
-    VideoEnv.clock()
+    State.lastLosslessFs := lfs
     VideoEnv.cancel(_LosslessOnFullscreen)
-    if fs == "fullscreen" && State.monitorVideo && !adopted
-        VideoEnv.later(_LosslessOnFullscreen, CONFIG.LOSSLESS_ON_DELAY_MS)
-    else if (fs == "fullscreen" && State.monitorVideo) || fs == "normal"
+    wait := CONFIG.LOSSLESS_ON_DELAY_MS - (VideoEnv.now() - State.fsSince)
+    if lfs == "fullscreen" && State.monitorVideo && !adopted && wait > 0
+        VideoEnv.later(_LosslessOnFullscreen, wait)
+    else if (lfs == "fullscreen" && State.monitorVideo) || lfs == "normal"
         _LosslessFollowFullscreen(adopted)
+}
+
+; the fullscreen state Lossless follows: the machine's, but "normal" while
+; the page reports its comment panel open
+_LosslessFsState() {
+    global State
+    fs := State.machine.state
+    p := State.page
+    if fs == "fullscreen" && IsObject(p) && p.HasOwnProp("commentsOpen") && p.commentsOpen
+        return "normal"
+    return fs
 }
 
 ; the fullscreen lasted: now Lossless follows it
 _LosslessOnFullscreen() {
     global State
-    if State.machine.state == "fullscreen" && State.monitorVideo
+    if _LosslessFsState() == "fullscreen" && State.monitorVideo
         _LosslessFollowFullscreen(false)
 }
 
 _LosslessFollowFullscreen(adopted) {
     global State
     _LosslessDetect()
-    _LosslessApply(LosslessPolicy.OnFullscreenChange(State.lossless, State.machine.state, _PageId(), _ChromeFocused(), adopted))
+    _LosslessApply(LosslessPolicy.OnFullscreenChange(State.lossless, _LosslessFsState(), _PageId(), _ChromeFocused(), adopted))
 }
 
 ; Feed the observed scaling state in (Lib/LosslessDetect.ahk) — but not right

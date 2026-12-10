@@ -7,7 +7,7 @@
     if (window.__mediaCtrlInjected) return;
     window.__mediaCtrlInjected = true;
 
-    const { matchSite, urlLooksPlayable, coversVideo, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch, AGC_MEASURE_MS } = globalThis.pageLogic;
+    const { matchSite, urlLooksPlayable, coversVideo, panelShown, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch, AGC_MEASURE_MS } = globalThis.pageLogic;
 
     const SEEK_GRACE_MS = 1500;   // ignore post-seek rebuffer "paused" blips
     const ARM_WINDOW_MS = 1000;   // armed nudge expires after this
@@ -92,6 +92,31 @@
         if (site?.fsTarget) return document.querySelector(site.fsTarget);
         if (site?.playerSelector) return document.querySelector(site.playerSelector);
         return video?.parentElement ?? null;
+    }
+
+    // Is the site's comment panel (site.commentPanel) open? AHK turns Lossless
+    // Scaling off while it is, so the comments aren't scaled. The panel
+    // slides open by changing its width, which the MutationObserver below
+    // doesn't see, so a ResizeObserver watches it — and when it flips between
+    // open and closed, reports at once instead of after the 250 ms throttle.
+    let watchedPanel = null;
+    let lastCommentsOpen = false;
+    const panelResize = new ResizeObserver(() => {
+        if (commentsOpen(currentSite()) !== lastCommentsOpen) report(false);
+    });
+    function commentsOpen(site) {
+        if (!site?.commentPanel) return false;
+        let open = false, first = null;
+        for (const el of document.querySelectorAll(site.commentPanel)) {
+            first ??= el;
+            if (panelShown(el.getBoundingClientRect(), innerWidth)) open = true;
+        }
+        if (first !== watchedPanel) {
+            if (watchedPanel) panelResize.unobserve(watchedPanel);
+            if (first) panelResize.observe(first);
+            watchedPanel = first;
+        }
+        return open;
     }
 
     // ── Page leveler (AGC) ──────────────────────────────────────────────────
@@ -316,6 +341,7 @@
             // only configured sites: fullscreen elsewhere (the user's own)
             // mustn't bring up the clock or toggle Lossless Scaling
             isFullscreen: !!site && !!document.fullscreenElement,
+            commentsOpen: (lastCommentsOpen = commentsOpen(site)),
             // also true while Chrome's own UI has focus (address bar, find
             // bar, dialogs): the page lacks focus, keys must pass through
             editableFocused: !document.hasFocus() || isEditable(innermostActive(document)),

@@ -29,6 +29,14 @@
         return overlapW * overlapH >= videoArea * ratio;
     }
 
+    // A slide-in panel (Douyin's comments) is open when it has a real width
+    // on screen: closed, it stays mounted at 0 width (its scrollbar a sliver).
+    function panelShown(rect, viewWidth, minWidth = 100) {
+        if (!rect) return false;
+        const visibleW = Math.min(rect.right, viewWidth) - Math.max(rect.left, 0);
+        return rect.width >= minWidth && visibleW >= minWidth;
+    }
+
     const TEXT_INPUT_TYPES = ["text", "search", "email", "url", "tel", "password", "number"];
 
     // true when keystrokes would type into this element. A focused IFRAME
@@ -201,7 +209,7 @@
                           heardMs: Math.min(saved.heardMs, AGC_MEASURE_MS - AGC_RECHECK_MS), checking: true }, known: true };
     }
 
-    const api = { matchSite, urlLooksPlayable, coversVideo, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch, AGC_MEASURE_MS };
+    const api = { matchSite, urlLooksPlayable, coversVideo, panelShown, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch, AGC_MEASURE_MS };
     globalThis.pageLogic = api;
     if (typeof module !== "undefined") module.exports = api;
 })();

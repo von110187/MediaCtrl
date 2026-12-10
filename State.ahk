@@ -13,7 +13,9 @@ global State := {
     lossless: LosslessPolicy.New(),  ; Lib/LosslessPolicy.ahk on/off tracking
     losslessSentAt: 0,               ; TickCount of the last Lossless key we sent
 
-    lastFsState:  "normal",  ; machine.state last acted on (clock, Lossless)
+    lastFsState:  "normal",  ; machine.state last acted on (clock)
+    lastLosslessFs: "normal",  ; _LosslessFsState() last acted on (Lossless)
+    fsSince:      0,         ; TickCount machine.state last changed
     pendingExit:  false,     ; b / video click while playing: exit once paused
     lastGaveUp:   "",        ; time of the last unconfirmed fullscreen request
     foregroundHwnd: 0,       ; last foreground window seen by the shell hook / tick

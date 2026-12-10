@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { matchSite, urlLooksPlayable, coversVideo, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch } = require("../../Extension/lib/pageLogic.js");
+const { matchSite, urlLooksPlayable, coversVideo, panelShown, isEditable, innermostActive, audioProcessable, rmsDb, agcGainDb, agcNew, agcUpdate, agcAverage, agcStartDb, agcVideoKey, agcIsNewVideo, agcSwitch } = require("../../Extension/lib/pageLogic.js");
 
 const sites = {
     youtube: { match: "youtube.com" },
@@ -29,6 +29,15 @@ test("coversVideo needs the clicked element to cover most of the video", () => {
     assert.strictEqual(coversVideo({ left: 0, top: 0, right: 100, bottom: 100 }, video), true);
     assert.strictEqual(coversVideo({ left: 0, top: 0, right: 40, bottom: 40 }, video), false);
     assert.strictEqual(coversVideo({ left: 0, top: 0, right: 100, bottom: 100 }, { left: 0, top: 0, right: 0, bottom: 0 }), false);
+});
+
+test("panelShown: a real width on screen, not the closed panel's 0 width", () => {
+    // Douyin's comment panel, measured open and closed
+    assert.strictEqual(panelShown({ left: 1592, right: 2229, width: 637 }, 2560), true);
+    assert.strictEqual(panelShown({ left: 2161, right: 2161, width: 0 }, 2560), false);
+    assert.strictEqual(panelShown({ left: 2540, right: 2563, width: 23 }, 2560), false, "a sliver");
+    assert.strictEqual(panelShown({ left: 2600, right: 3237, width: 637 }, 2560), false, "parked off screen");
+    assert.strictEqual(panelShown(null, 2560), false);
 });
 
 test("isEditable is true only for text entry", () => {
